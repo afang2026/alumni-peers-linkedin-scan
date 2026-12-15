@@ -95,7 +95,7 @@ and Notion write pattern. Only one of the two runs on any given day
 
 ## Cost
 
-Tuned for a ~$1/month budget, not for maximum research depth:
+Tuned for a low, roughly-$1.50/month budget, not for maximum research depth:
 
 - Each day runs exactly one scan (alternating alumni / finance
   inspiration by day-of-year parity), not both - so ~15 calls/month per
@@ -103,16 +103,21 @@ Tuned for a ~$1/month budget, not for maximum research depth:
 - Both scripts use `claude-haiku-5-5` (the cheapest current model: $0.10 /
   $0.50 per million input/output tokens, vs. $4 / $20 for Opus) at
   `output_config.effort: "low"`.
-- `MAX_SEARCHES_PER_RUN` is capped at 3 (down from a more thorough 12).
+- `MAX_SEARCHES_PER_RUN` is capped at 5 (down from a more thorough 12).
   Web search itself costs $10 per 1,000 searches ($0.01/search)
   regardless of model - at this low a search count, that flat per-search
-  fee is the main cost driver, not tokens.
+  fee is the main cost driver, not tokens. **This cap can't safely go
+  below ~5**: the model tends to fire off a batch of 3-4 parallel
+  searches on its first move, and if the batch exceeds `max_uses` the
+  *whole batch* errors out with no results - not a partial result - so
+  the run comes back empty instead of cheaper. (This actually happened
+  at `MAX_SEARCHES_PER_RUN = 3` - a first run that found nothing.)
 
-Rough math: ~30 calls/month x (3 searches x $0.01 + a fraction of a cent
-in Haiku tokens) comes out to **roughly $1/month**, maybe a bit under.
-Trade-off: Haiku is noticeably less capable than Opus at this kind of
-open-ended research-and-synthesis task, and 3 searches covers much less
-ground than 12 - expect fewer new finds per run, and occasionally
-thinner reasoning behind a bucket/priority call. If that stops feeling
-worth the savings, the first lever to loosen is `MAX_SEARCHES_PER_RUN`
-back up before switching the model back to Opus.
+Rough math: ~30 calls/month x (5 searches x $0.01 + a fraction of a cent
+in Haiku tokens) comes out to **roughly $1.50/month**. Trade-off: Haiku
+is noticeably less capable than Opus at this kind of open-ended
+research-and-synthesis task, and 5 searches covers much less ground than
+12 - expect fewer new finds per run, and occasionally thinner reasoning
+behind a bucket/priority call. If that stops feeling worth the savings,
+the first lever to loosen is `MAX_SEARCHES_PER_RUN` further up before
+switching the model back to Opus.
