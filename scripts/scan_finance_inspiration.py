@@ -38,10 +38,10 @@ from datetime import datetime, timezone
 import anthropic
 
 OUTPUT_PATH = "finance_inspiration_scan_output.json"
-MODEL = "claude-opus-5-5"
+MODEL = "claude-haiku-5-5"
 MAX_NEW_EXPERIENCES = 5
 MAX_NEW_POSTS = 5
-MAX_SEARCHES_PER_RUN = 12
+MAX_SEARCHES_PER_RUN = 3
 
 TYPES = [
     "Internship", "Structured Program/Fellowship", "Competition",
@@ -156,15 +156,16 @@ def call_claude(client, today):
     }]
 
     while True:
-        response = client.beta.messages.create(
+        response = client.messages.create(
             model=MODEL,
             max_tokens=16000,
             system=system,
             messages=messages,
             tools=tools,
-            output_config={"format": {"type": "json_schema", "schema": RESULT_SCHEMA}},
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
+            output_config={
+                "format": {"type": "json_schema", "schema": RESULT_SCHEMA},
+                "effort": "low",
+            },
         )
 
         if response.stop_reason == "refusal":
