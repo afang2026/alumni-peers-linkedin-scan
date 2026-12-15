@@ -32,7 +32,7 @@ no longer depends on this computer's folder structure at all.
    - Writes to: Experiences (Internships, Programs, Competitions), Posts & Write-ups.
 
 Both scans are bundled into one weekly workflow
-(`.github/workflows/daily-scans.yml`, Monday ~6am Chicago time, also
+(`.github/workflows/weekly-scans.yml`, Monday ~6am Chicago time, also
 triggerable manually from the Actions tab) since they share the same
 Anthropic API setup and Notion write pattern. Both run every week - see
 Cost below for why weekly (not daily) is what keeps this affordable.
