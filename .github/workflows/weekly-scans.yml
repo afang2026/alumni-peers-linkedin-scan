@@ -1,8 +1,8 @@
-name: Daily UChicago scan
+name: Weekly UChicago scan
 
 on:
   schedule:
-    - cron: "7 12 * * *"
+    - cron: "7 12 * * 1"
   workflow_dispatch:
 
 jobs:
@@ -20,23 +20,12 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Pick today's scan
-        id: day
-        run: |
-          if [ $(( $(date -u +%j) % 2 )) -eq 0 ]; then
-            echo "scan=alumni" >> "$GITHUB_OUTPUT"
-          else
-            echo "scan=finance" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Scan the web for alumni
-        if: steps.day.outputs.scan == 'alumni'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python scripts/scan_alumni.py
 
       - name: Sync alumni findings to Notion
-        if: steps.day.outputs.scan == 'alumni'
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_END_GOAL_DS_ID: ${{ secrets.NOTION_END_GOAL_DS_ID }}
@@ -46,13 +35,11 @@ jobs:
         run: python scripts/sync_notion.py
 
       - name: Scan the web for first/second-year finance inspiration
-        if: steps.day.outputs.scan == 'finance'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python scripts/scan_finance_inspiration.py
 
       - name: Sync finance inspiration findings to Notion
-        if: steps.day.outputs.scan == 'finance'
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_EXPERIENCES_DS_ID: ${{ secrets.NOTION_EXPERIENCES_DS_ID }}
