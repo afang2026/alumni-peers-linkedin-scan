@@ -1,9 +1,9 @@
-# UChicago Career Exploration - daily scan
+# UChicago Career Exploration - weekly scan
 
 Runs entirely on GitHub Actions, independent of any local machine or folder
-path. Once a day it runs one Claude-with-web-search scan - alternating
-between two trackers, so each one gets refreshed every other day - and
-writes the findings into the [UChicago Career Exploration Hub](https://app.notion.com/p/4270a08adfd981adbc72c1110c80bb60)
+path. Once a week it runs both Claude-with-web-search scans (more
+thoroughly than a cheap daily run could afford) and writes the findings
+into the [UChicago Career Exploration Hub](https://app.notion.com/p/4270a08adfd981adbc72c1110c80bb60)
 Notion page. No LinkedIn login/scraping, no automation of your own LinkedIn
 account - public web search only (a public LinkedIn post that surfaces in
 search results is a fine source; logging into or scraping the site itself is
@@ -31,11 +31,11 @@ no longer depends on this computer's folder structure at all.
      -> `scripts/sync_finance_notion.py`
    - Writes to: Experiences (Internships, Programs, Competitions), Posts & Write-ups.
 
-Both scans are bundled into one daily workflow
-(`.github/workflows/daily-scans.yml`, ~6am Chicago time, also triggerable
-manually from the Actions tab) since they share the same Anthropic API setup
-and Notion write pattern. Only one of the two runs on any given day
-(alternating by day-of-year parity) to keep API costs low - see Cost below.
+Both scans are bundled into one weekly workflow
+(`.github/workflows/daily-scans.yml`, Monday ~6am Chicago time, also
+triggerable manually from the Actions tab) since they share the same
+Anthropic API setup and Notion write pattern. Both run every week - see
+Cost below for why weekly (not daily) is what keeps this affordable.
 
 - Each scan script only calls the Anthropic API and writes its structured
   findings to a local JSON file (not committed - purely a handoff file
@@ -73,9 +73,9 @@ and Notion write pattern. Only one of the two runs on any given day
 
    (These 6 IDs are the Notion *data source* IDs for the databases under the
    Career Exploration Hub page - they're fixed, just paste them as-is.)
-5. **Run it once manually**: *Actions tab -> "Daily UChicago scan" -> Run
+5. **Run it once manually**: *Actions tab -> "Weekly UChicago scan" -> Run
    workflow*. Check the run's logs, then check the Notion page for new rows.
-   It also now runs automatically every day.
+   It also now runs automatically every Monday.
 
 ## If something changes later
 
@@ -86,38 +86,41 @@ and Notion write pattern. Only one of the two runs on any given day
 - **A step starts failing**: check the Actions tab's run logs first - all
   four scripts print what they're doing and exit non-zero with a clear
   message on failure (missing env vars, a Notion API error, etc.) rather
-  than failing silently. Only the 2 steps for that day's scan actually run
-  (see Cost below); `sync_*` depends on its own `scan_*` having written the
-  handoff JSON file first.
+  than failing silently. `sync_*` depends on its own `scan_*` having
+  written the handoff JSON file first.
 - **Notion's API version**: `NOTION_VERSION` is pinned to `2025-09-03` at the
   top of `scripts/sync_notion.py` and `scripts/sync_finance_notion.py`. If
   Notion deprecates that version, bump it in both places.
 
 ## Cost
 
-Tuned for a low, roughly-$1.50/month budget, not for maximum research depth:
+Tuned for a ~$1/month budget by trading frequency for depth: run rarely,
+but thoroughly, rather than often and shallow.
 
-- Each day runs exactly one scan (alternating alumni / finance
-  inspiration by day-of-year parity), not both - so ~15 calls/month per
-  tracker, ~30 total.
-- Both scripts use `claude-haiku-5-5` (the cheapest current model: $0.10 /
-  $0.50 per million input/output tokens, vs. $4 / $20 for Opus) at
-  `output_config.effort: "low"`.
-- `MAX_SEARCHES_PER_RUN` is capped at 5 (down from a more thorough 12).
-  Web search itself costs $10 per 1,000 searches ($0.01/search)
-  regardless of model - at this low a search count, that flat per-search
-  fee is the main cost driver, not tokens. **This cap can't safely go
-  below ~5**: the model tends to fire off a batch of 3-4 parallel
-  searches on its first move, and if the batch exceeds `max_uses` the
-  *whole batch* errors out with no results - not a partial result - so
-  the run comes back empty instead of cheaper. (This actually happened
-  at `MAX_SEARCHES_PER_RUN = 3` - a first run that found nothing.)
+- **Weekly, not daily** - both scans run once a week (Monday), not once a
+  day. That's ~8.7 calls/month total (2 scans x ~4.3 weeks), versus ~60
+  for a twice-daily-both-scans schedule or ~30 for a daily-alternating
+  one. Frequency is the main lever here: cutting it ~7x is what makes
+  room for a much deeper search budget per run at the same monthly cost.
+- `MAX_SEARCHES_PER_RUN` is back up to 10 (versus 5 for the old daily
+  cadence, or the original 12 for a twice-daily Opus setup) - each run
+  can now actually dig, instead of being capped just above the model's
+  first search batch.
+- Both scripts still use `claude-haiku-5-5` at `output_config.effort:
+  "low"` ($0.10 / $0.50 per million input/output tokens, vs. $4 / $20 for
+  Opus) - cheap enough that at this call volume, tokens are a rounding
+  error next to the flat $10-per-1,000-searches ($0.01/search) web
+  search fee, which is still the main cost driver.
+- Note on the search cap: the model tends to fire off a batch of 3-4
+  parallel searches on its first move, and a batch that exceeds
+  `max_uses` errors out *entirely* with no results rather than partially
+  succeeding - this actually happened once at `MAX_SEARCHES_PER_RUN = 3`.
+  10 leaves comfortable headroom above that.
 
-Rough math: ~30 calls/month x (5 searches x $0.01 + a fraction of a cent
-in Haiku tokens) comes out to **roughly $1.50/month**. Trade-off: Haiku
-is noticeably less capable than Opus at this kind of open-ended
-research-and-synthesis task, and 5 searches covers much less ground than
-12 - expect fewer new finds per run, and occasionally thinner reasoning
-behind a bucket/priority call. If that stops feeling worth the savings,
-the first lever to loosen is `MAX_SEARCHES_PER_RUN` further up before
-switching the model back to Opus.
+Rough math: ~8.7 calls/month x (10 searches x $0.01 + a few cents in
+Haiku tokens) comes out to **roughly $1/month**. Trade-off: each tracker
+only gets a fresh look once a week instead of daily, so don't expect
+same-day turnaround on a newly-posted write-up or internship
+announcement - but each run covers much more ground, and Haiku is still
+the quality trade-off versus Opus if that ever matters more than the
+savings.
