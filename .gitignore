@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+alumni_scan_output.json
+.venv/
