@@ -34,7 +34,7 @@ import anthropic
 OUTPUT_PATH = "alumni_scan_output.json"
 MODEL = "claude-haiku-5-5"
 MAX_NEW_CANDIDATES = 5
-MAX_SEARCHES_PER_RUN = 10
+MAX_SEARCHES_PER_RUN = 12
 
 BUCKETS = ["End Goal (10+ yrs)", "Senior (mid-career)", "Early Career (1-2 yrs)"]
 FORMER_FIRMS = [
